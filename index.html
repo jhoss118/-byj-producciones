@@ -1,28 +1,294 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ByJ producciones</title><style>body{margin:0;background:#faf6ef;color:#35291e;font:16px system-ui}header{text-align:center;padding:35px 12px;background:#eee1cd}h1{font:42px Georgia;margin:10px}main{max-width:1100px;margin:auto;padding:16px}input,select,button{padding:12px;border:1px solid #c8b89d;border-radius:8px;font:inherit;background:white}button,a.buy{background:#76552e;color:white;cursor:pointer}a.buy{display:block;padding:12px;text-align:center;border-radius:8px;text-decoration:none}button.share{display:block;width:100%;margin-top:8px;background:#eee1cd;color:#35291e;border:1px solid #c8b89d}#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:15px}article{background:white;border-radius:12px;overflow:hidden;padding:10px}article img{width:100%;cursor:zoom-in}small{color:#806a50}#admin{background:white;padding:16px;margin:20px 0}form{display:grid;gap:8px}dialog img{max-width:90vw;max-height:85vh}#status{color:#79552c}nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}</style><header><small>COLECCIÓN EXCLUSIVA</small><h1>ByJ producciones</h1>Elegancia para cada día</header><main><nav><input id="q" placeholder="Buscar modelo o color"><select id="code"><option value="">Todos los códigos</option></select><select id="sort"><option value="">Por código</option><option value="asc">Menor precio</option><option value="desc">Mayor precio</option></select><button id="login">Administración</button></nav><p id="status"></p><section id="admin" hidden><h2>Administración</h2><form id="auth"><input id="email" type="email" placeholder="Correo" required><input id="pass" type="password" placeholder="Contraseña" required><button>Ingresar</button></form><section id="editor" hidden><button id="logout">Cerrar sesión</button><h3>Agregar o editar producto</h3><form id="edit"><input id="pid" type="hidden"><input id="name" placeholder="Nombre y color" required><input id="num" type="number" placeholder="Código" required><input id="price" type="number" min="0" placeholder="Precio Bs" required><input id="photo" type="file" accept="image/*"><label><input id="active" type="checkbox" checked> Disponible</label><button>Guardar</button><button type="button" id="reset">Nuevo producto</button></form><p>Los administradores se autorizan desde Supabase por el propietario.</p></section></section><div id="grid"></div></main><dialog id="zoom"><button onclick="this.parentNode.close()">Cerrar</button><img></dialog><script type="module">
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ByJ producciones</title>
+<style>
+body{margin:0;background:#faf6ef;color:#35291e;font:16px system-ui}
+header{text-align:center;padding:35px 12px;background:#eee1cd}
+h1{font:42px Georgia;margin:10px}
+main{max-width:1100px;margin:auto;padding:16px}
+input,select,button{padding:12px;border:1px solid #c8b89d;border-radius:8px;font:inherit;background:white}
+button,a.buy{background:#76552e;color:white;cursor:pointer}
+a.buy{display:block;padding:12px;text-align:center;border-radius:8px;text-decoration:none}
+button.share{display:block;width:100%;margin-top:8px;background:#eee1cd;color:#35291e;border:1px solid #c8b89d}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:15px}
+article{background:white;border-radius:12px;overflow:hidden;padding:10px}
+article img{width:100%;cursor:zoom-in}
+small{color:#806a50}
+#admin{background:white;padding:16px;margin:20px 0}
+form{display:grid;gap:8px}
+dialog img{max-width:90vw;max-height:85vh}
+#status{color:#79552c}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+button.photo-share{display:block;width:100%;margin-top:8px;background:#eee1cd;color:#35291e;border:1px solid #c8b89d}
+</style>
+
+<header>
+  <small>COLECCIÓN EXCLUSIVA</small>
+  <h1>ByJ producciones</h1>
+  Elegancia para cada día
+</header>
+
+<main>
+  <nav>
+    <input id="q" placeholder="Buscar modelo o color">
+    <select id="code"><option value="">Todos los códigos</option></select>
+    <select id="sort">
+      <option value="">Por código</option>
+      <option value="asc">Menor precio</option>
+      <option value="desc">Mayor precio</option>
+    </select>
+    <button id="login">Administración</button>
+  </nav>
+
+  <p id="status"></p>
+
+  <section id="admin" hidden>
+    <h2>Administración</h2>
+    <form id="auth">
+      <input id="email" type="email" placeholder="Correo" required>
+      <input id="pass" type="password" placeholder="Contraseña" required>
+      <button>Ingresar</button>
+    </form>
+
+    <section id="editor" hidden>
+      <button id="logout">Cerrar sesión</button>
+      <h3>Agregar o editar producto</h3>
+      <form id="edit">
+        <input id="pid" type="hidden">
+        <input id="name" placeholder="Nombre y color" required>
+        <input id="num" type="number" placeholder="Código" required>
+        <input id="price" type="number" min="0" placeholder="Precio Bs" required>
+        <input id="photo" type="file" accept="image/*">
+        <label><input id="active" type="checkbox" checked> Disponible</label>
+        <button>Guardar</button>
+        <button type="button" id="reset">Nuevo producto</button>
+      </form>
+      <p>Los administradores se autorizan desde Supabase por el propietario.</p>
+    </section>
+  </section>
+
+  <div id="grid"></div>
+</main>
+
+<dialog id="zoom">
+  <button onclick="this.parentNode.close()">Cerrar</button>
+  <img>
+</dialog>
+
+<script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 import {URL_DB,KEY} from './config.js';
-const $=id=>document.getElementById(id), db=URL_DB&&KEY?createClient(URL_DB,KEY):null;let products=[],admin=false;const msg=t=>$('status').textContent=t;
-async function load(){if(db){const {data,error}=await db.from('products').select('*');if(error){msg(error.message);return}products=data}else{products=await fetch('products.json').then(r=>r.json());msg('Vista de demostración: conecta Supabase para editar.')}render()}
-async function shareProduct(p){
- const text=`Hola, me interesa ${p.name}, código #${p.code}, ${p.price} Bs. ¿Está disponible?`;
- try{
-  const response=await fetch(p.image,{mode:'cors'});
-  if(!response.ok)throw new Error('No se pudo cargar la fotografía.');
-  const blob=await response.blob();
-  const ext=(blob.type&&blob.type.includes('png'))?'png':'jpg';
-  const file=new File([blob],`ByJ-${p.code}.${ext}`,{type:blob.type||'image/jpeg'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){
-   await navigator.share({files:[file],title:p.name,text});
-  }else if(navigator.share){
-   await navigator.share({title:p.name,text:`${text} Foto: ${p.image}`});
-  }else{
-   msg('Este navegador no permite compartir archivos. Abre la foto del producto, guárdala y adjúntala en WhatsApp.');
-  }
- }catch(error){
-  if(error.name==='AbortError')return;
-  msg('No se pudo adjuntar la foto automáticamente. Abre la foto del producto y compártela desde el menú Compartir.');
- }
+
+const $=id=>document.getElementById(id);
+const db=URL_DB&&KEY?createClient(URL_DB,KEY):null;
+let products=[],admin=false;
+const msg=t=>$('status').textContent=t;
+
+/* Convierte rutas como images/1.jpg en enlaces públicos completos. */
+function publicImageUrl(path){
+  try{return new URL(path, document.baseURI).href}
+  catch{return path}
 }
-function render(){const old=$('code').value;$('code').replaceChildren(new Option('Todos los códigos',''));[...new Set(products.map(p=>p.code))].sort((a,b)=>a-b).forEach(c=>$('code').add(new Option('#'+c,c)));$('code').value=old;let list=products.filter(p=>(admin||p.active)&&(!old||p.code==old)&&(p.name+' '+p.code).toLowerCase().includes($('q').value.toLowerCase()));list.sort((a,b)=>$('sort').value==='asc'?a.price-b.price:$('sort').value==='desc'?b.price-a.price:a.code-b.code);$('grid').replaceChildren();for(const p of list){const el=document.createElement('article'),im=document.createElement('img');im.src=p.image;im.loading='lazy';im.alt=p.name;im.onclick=()=>{$('zoom').querySelector('img').src=p.image;$('zoom').showModal()};const h=document.createElement('h3');h.textContent=p.name;const info=document.createElement('p');info.textContent=`#${p.code} · ${p.price} Bs${p.active?'':' · Agotado'}`;const a=document.createElement('a');a.className='buy';a.href='https://wa.me/59169534481?text='+encodeURIComponent(`Hola, me interesa ${p.name}, código #${p.code}, ${p.price} Bs. ¿Está disponible?`);a.textContent='Consultar por WhatsApp';el.append(im,h,info,a);const share=document.createElement('button');share.className='share';share.type='button';share.textContent='Compartir foto por WhatsApp';share.onclick=()=>shareProduct(p);el.append(share);if(admin){const b=document.createElement('button');b.textContent='Editar';b.onclick=()=>{for(const [k,v] of Object.entries({pid:p.id,name:p.name,num:p.code,price:p.price}))$(k).value=v;$('active').checked=p.active;$('admin').scrollIntoView()};el.append(b)}$('grid').append(el)}}
-for(const id of ['q','code','sort'])$(id).oninput=render;$('login').onclick=()=>{$('admin').hidden=!$('admin').hidden};async function session(){if(!db)return;const {data}=await db.auth.getUser();admin=false;if(data.user){const r=await db.from('admins').select('user_id').eq('user_id',data.user.id).maybeSingle();admin=!!r.data} $('editor').hidden=!admin;$('auth').hidden=admin;await load()}
-$('auth').onsubmit=async e=>{e.preventDefault();if(!db)return msg('Configura Supabase primero.');const {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('pass').value});if(error)return msg(error.message);await session();if(!admin)msg('Usuario sin permiso de administración.')};$('logout').onclick=async()=>{await db.auth.signOut();await session()};$('reset').onclick=()=>{$('edit').reset();$('pid').value=''};$('edit').onsubmit=async e=>{e.preventDefault();if(!admin)return;const id=Number($('pid').value),old=products.find(p=>p.id===id);let image=old?.image;const f=$('photo').files[0];if(f){const path=crypto.randomUUID()+'-'+f.name.replace(/[^a-zA-Z0-9.]/g,'');const r=await db.storage.from('photos').upload(path,f);if(r.error)return msg(r.error.message);image=db.storage.from('photos').getPublicUrl(path).data.publicUrl}if(!image)return msg('Selecciona una foto.');const row={name:$('name').value,code:Number($('num').value),price:Number($('price').value),active:$('active').checked,image};const r=id?await db.from('products').update(row).eq('id',id):await db.from('products').insert(row);if(r.error)return msg(r.error.message);msg('Producto guardado');$('reset').click();await load()};await session();if(!db)await load();</script></html>
+
+/* Botón 1: abre WhatsApp con los datos y el enlace de la foto. */
+function whatsappUrl(p){
+  const photoUrl=publicImageUrl(p.image);
+  const text=`Hola, me interesa este producto de ByJ Producciones:\n\n${p.name}\nCódigo: #${p.code}\nPrecio: Bs ${p.price}\nFotografía: ${photoUrl}\n\n¿Está disponible?`;
+  return 'https://wa.me/59169534481?text='+encodeURIComponent(text);
+}
+
+/* Botón 2: comparte el archivo de imagen desde el menú nativo del teléfono. */
+async function shareProductPhoto(p){
+  const photoUrl=publicImageUrl(p.image);
+  const text=`ByJ Producciones\n${p.name}\nCódigo #${p.code} · Bs ${p.price}`;
+
+  try{
+    const response=await fetch(photoUrl,{mode:'cors'});
+    if(!response.ok)throw new Error('No se pudo cargar la fotografía.');
+    const blob=await response.blob();
+    const mime=blob.type||'image/jpeg';
+    const ext=mime.includes('png')?'png':mime.includes('webp')?'webp':'jpg';
+    const file=new File([blob],`ByJ-${p.code}-${p.id}.${ext}`,{type:mime});
+
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:p.name,text});
+      msg('Se abrió el menú de compartir. Selecciona WhatsApp para enviar la fotografía.');
+    }else if(navigator.share){
+      await navigator.share({title:p.name,text,url:photoUrl});
+      msg('Selecciona WhatsApp en el menú de compartir. Si no aparece la foto adjunta, comparte el enlace.');
+    }else{
+      window.open(photoUrl,'_blank','noopener');
+      msg('Tu navegador no permite compartir archivos directamente. Mantén pulsada la foto para guardarla y adjuntarla en WhatsApp.');
+    }
+  }catch(error){
+    if(error.name==='AbortError')return;
+    window.open(photoUrl,'_blank','noopener');
+    msg('No se pudo compartir automáticamente. Se abrió la fotografía para que puedas guardarla y enviarla por WhatsApp.');
+  }
+}
+
+async function load(){
+  if(db){
+    const {data,error}=await db.from('products').select('*');
+    if(error){msg(error.message);return}
+    products=data||[];
+  }else{
+    products=await fetch('./products.json').then(r=>{
+      if(!r.ok)throw new Error('No se pudo cargar products.json');
+      return r.json();
+    });
+    msg('Vista de demostración: conecta Supabase para editar.');
+  }
+  render();
+}
+
+function render(){
+  const old=$('code').value;
+  $('code').replaceChildren(new Option('Todos los códigos',''));
+  [...new Set(products.map(p=>p.code))].sort((a,b)=>a-b)
+    .forEach(c=>$('code').add(new Option('#'+c,c)));
+  $('code').value=old;
+
+  let list=products.filter(p=>(admin||p.active)&&(!old||p.code==old)&&
+    (p.name+' '+p.code).toLowerCase().includes($('q').value.toLowerCase()));
+
+  list.sort((a,b)=>$('sort').value==='asc'?a.price-b.price:
+    $('sort').value==='desc'?b.price-a.price:a.code-b.code);
+
+  $('grid').replaceChildren();
+
+  for(const p of list){
+    const el=document.createElement('article');
+    const im=document.createElement('img');
+    im.src=publicImageUrl(p.image);
+    im.loading='lazy';
+    im.alt=p.name;
+    im.onclick=()=>{
+      $('zoom').querySelector('img').src=publicImageUrl(p.image);
+      $('zoom').showModal();
+    };
+
+    const h=document.createElement('h3');
+    h.textContent=p.name;
+
+    const info=document.createElement('p');
+    info.textContent=`#${p.code} · ${p.price} Bs${p.active?'':' · Agotado'}`;
+
+    /* Consulta: WhatsApp recibe los datos y el enlace público de la fotografía. */
+    const a=document.createElement('a');
+    a.className='buy';
+    a.href=whatsappUrl(p);
+    a.target='_blank';
+    a.rel='noopener';
+    a.textContent='Consultar por WhatsApp';
+
+    /* Compartir foto: usa la hoja de compartir de iOS/Android. */
+    const share=document.createElement('button');
+    share.className='photo-share';
+    share.type='button';
+    share.textContent='Compartir fotografía';
+    share.onclick=()=>shareProductPhoto(p);
+
+    el.append(im,h,info,a,share);
+
+    if(admin){
+      const b=document.createElement('button');
+      b.textContent='Editar';
+      b.onclick=()=>{
+        for(const [k,v] of Object.entries({
+          pid:p.id,name:p.name,num:p.code,price:p.price
+        }))$(k).value=v;
+        $('active').checked=p.active;
+        $('admin').scrollIntoView();
+      };
+      el.append(b);
+    }
+    $('grid').append(el);
+  }
+}
+
+for(const id of ['q','code','sort'])$(id).oninput=render;
+
+$('login').onclick=()=>{$('admin').hidden=!$('admin').hidden};
+
+async function session(){
+  if(!db)return;
+  const {data}=await db.auth.getUser();
+  admin=false;
+  if(data.user){
+    const r=await db.from('admins').select('user_id')
+      .eq('user_id',data.user.id).maybeSingle();
+    admin=!!r.data;
+  }
+  $('editor').hidden=!admin;
+  $('auth').hidden=admin;
+  await load();
+}
+
+$('auth').onsubmit=async e=>{
+  e.preventDefault();
+  if(!db)return msg('Configura Supabase primero.');
+  const {error}=await db.auth.signInWithPassword({
+    email:$('email').value,password:$('pass').value
+  });
+  if(error)return msg(error.message);
+  await session();
+  if(!admin)msg('Usuario sin permiso de administración.');
+};
+
+$('logout').onclick=async()=>{
+  await db.auth.signOut();
+  await session();
+};
+
+$('reset').onclick=()=>{
+  $('edit').reset();
+  $('pid').value='';
+};
+
+$('edit').onsubmit=async e=>{
+  e.preventDefault();
+  if(!admin)return;
+
+  const id=Number($('pid').value);
+  const old=products.find(p=>p.id===id);
+  let image=old?.image;
+  const f=$('photo').files[0];
+
+  if(f){
+    const path=crypto.randomUUID()+'-'+f.name.replace(/[^a-zA-Z0-9.]/g,'');
+    const r=await db.storage.from('photos').upload(path,f);
+    if(r.error)return msg(r.error.message);
+    image=db.storage.from('photos').getPublicUrl(path).data.publicUrl;
+  }
+
+  if(!image)return msg('Selecciona una foto.');
+
+  const row={
+    name:$('name').value,
+    code:Number($('num').value),
+    price:Number($('price').value),
+    active:$('active').checked,
+    image
+  };
+
+  const r=id
+    ?await db.from('products').update(row).eq('id',id)
+    :await db.from('products').insert(row);
+
+  if(r.error)return msg(r.error.message);
+  msg('Producto guardado');
+  $('reset').click();
+  await load();
+};
+
+try{
+  if(db)await session();
+  else await load();
+}catch(error){
+  msg('Error al cargar el catálogo: '+error.message);
+}
+</script>
+</html>
